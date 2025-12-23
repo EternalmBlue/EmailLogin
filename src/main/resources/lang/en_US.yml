@@ -2,6 +2,7 @@ error:
   only_players: "Only players can use this command."
   no_permission: "You do not have permission to use this command."
   authme_not_ready: "AuthMe is not ready."
+  authme_register_required: "AuthMe is enabled. Please register with AuthMe before using /eml reg, /eml link, or /eml login."
   must_login: "You must be logged in to use this command."
   already_logged: "You are already logged in."
   invalid_email: "Invalid email format."

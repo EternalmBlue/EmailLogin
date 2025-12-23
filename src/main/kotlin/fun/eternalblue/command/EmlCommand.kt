@@ -62,6 +62,10 @@ class EmlCommand(
                         sender.sendMessage(messages.get("error.authme_not_ready"))
                         return true
                     }
+                    if (!authMeService.isRegistered(sender)) {
+                        sender.sendMessage(messages.get("error.authme_register_required"))
+                        return true
+                    }
                     if (!authMeService.isAuthenticated(sender)) {
                         sender.sendMessage(messages.get("error.must_login"))
                         return true
@@ -77,6 +81,10 @@ class EmlCommand(
                 if (requireAuthMe) {
                     if (!authMeService.isReady()) {
                         sender.sendMessage(messages.get("error.authme_not_ready"))
+                        return true
+                    }
+                    if (!authMeService.isRegistered(sender)) {
+                        sender.sendMessage(messages.get("error.authme_register_required"))
                         return true
                     }
                     if (!authMeService.isAuthenticated(sender)) {
@@ -205,6 +213,10 @@ class EmlCommand(
         if (requireAuthMe) {
             if (!authMeService.isReady()) {
                 player.sendMessage(messages.get("error.authme_not_ready"))
+                return true
+            }
+            if (!authMeService.isRegistered(player)) {
+                player.sendMessage(messages.get("error.authme_register_required"))
                 return true
             }
             if (authMeService.isAuthenticated(player)) {

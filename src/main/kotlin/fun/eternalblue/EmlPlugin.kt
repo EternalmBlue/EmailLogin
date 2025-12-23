@@ -1,6 +1,8 @@
 package `fun`.eternalblue
 
+import `fun`.eternalblue.auth.AuthMeApiService
 import `fun`.eternalblue.auth.AuthMeService
+import `fun`.eternalblue.auth.NoopAuthMeService
 import `fun`.eternalblue.command.EmlCommand
 import `fun`.eternalblue.db.EmlDatabase
 import `fun`.eternalblue.email.CodeSender
@@ -25,10 +27,30 @@ class EmlPlugin : JavaPlugin() {
         messages = Messages.load(this, config.getString("language"))
         requireAuthMe = config.getBoolean("authme.require", true)
 
-        authMeService = AuthMeService(this)
-        if (!authMeService.initialize(requireAuthMe) && requireAuthMe) {
-            server.pluginManager.disablePlugin(this)
-            return
+        val authMePlugin = server.pluginManager.getPlugin("AuthMe")
+        val authMeEnabled = authMePlugin != null && authMePlugin.isEnabled
+        authMeService = if (authMeEnabled) {
+            AuthMeApiService()
+        } else {
+            NoopAuthMeService()
+        }
+        if (requireAuthMe) {
+            if (!authMeEnabled) {
+                logger.severe("AuthMe not found or not enabled. Disabling.")
+                server.pluginManager.disablePlugin(this)
+                return
+            }
+            if (!authMeService.isReady()) {
+                logger.severe("AuthMe API is not ready. Disabling.")
+                server.pluginManager.disablePlugin(this)
+                return
+            }
+        } else {
+            if (!authMeEnabled) {
+                logger.warning("AuthMe not found or not enabled. Running without AuthMe integration.")
+            } else if (!authMeService.isReady()) {
+                logger.warning("AuthMe API is not ready. Running without AuthMe integration.")
+            }
         }
 
         database = EmlDatabase(this)

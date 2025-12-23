@@ -2,6 +2,7 @@ error:
   only_players: "只有玩家可以使用此命令。"
   no_permission: "你没有权限使用此命令。"
   authme_not_ready: "AuthMe 尚未就绪。"
+  authme_register_required: "服务器已启用 AuthMe，请先在AuthMe注册 再使用 /eml reg、/eml link 或 /eml login。"
   must_login: "你必须先登录才能使用此命令。"
   already_logged: "你已经登录了。"
   invalid_email: "邮箱格式不正确。"
