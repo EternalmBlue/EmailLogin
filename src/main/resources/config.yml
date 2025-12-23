@@ -5,6 +5,12 @@ authme:
   # If true, AuthMe must be present and enabled. If false, AuthMe is optional.
   require: true
 
+loginReminder:
+  # Whether to remind players to use /eml login after joining.
+  enabled: true
+  # Interval in seconds between reminder messages.
+  intervalSeconds: true
+
 database:
   # sqlite or mysql
   type: "sqlite"

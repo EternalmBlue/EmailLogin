@@ -7,6 +7,7 @@ import `fun`.eternalblue.email.CodeSender
 import `fun`.eternalblue.email.SmtpConfig
 import `fun`.eternalblue.email.SmtpEmailSender
 import `fun`.eternalblue.i18n.Messages
+import `fun`.eternalblue.listener.LoginReminderListener
 import `fun`.eternalblue.service.VerificationService
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitTask
@@ -49,6 +50,13 @@ class EmlPlugin : JavaPlugin() {
         val emlExecutor = EmlCommand(authMeService, verificationService, messages, requireAuthMe, this)
         emlCommand.setExecutor(emlExecutor)
         emlCommand.tabCompleter = emlExecutor
+
+        val reminderEnabled = config.getBoolean("loginReminder.enabled", false)
+        val reminderInterval = config.getLong("loginReminder.intervalSeconds", 60L)
+        server.pluginManager.registerEvents(
+            LoginReminderListener(this, authMeService, messages, reminderEnabled, reminderInterval),
+            this
+        )
     }
 
     override fun onDisable() {

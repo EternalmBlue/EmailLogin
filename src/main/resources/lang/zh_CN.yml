@@ -32,3 +32,5 @@ help:
   login_line: "/eml login [code] - 使用邮箱验证码登录"
 usage:
   short: "用法：/eml help | /eml reg <email> | /eml link <code> | /eml login [code]"
+reminder:
+  login: "请使用 /eml login 进行验证登录。"

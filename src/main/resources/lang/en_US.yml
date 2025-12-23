@@ -32,3 +32,5 @@ help:
   login_line: "/eml login [code] - Login with email code"
 usage:
   short: "Usage: /eml help | /eml reg <email> | /eml link <code> | /eml login [code]"
+reminder:
+  login: "Please use /eml login to verify and log in."
