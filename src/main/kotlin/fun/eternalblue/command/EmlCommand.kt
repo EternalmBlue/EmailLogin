@@ -1,6 +1,8 @@
 package `fun`.eternalblue.command
 
 import `fun`.eternalblue.auth.AuthMeService
+import `fun`.eternalblue.event.PlayerEmailBindEvent
+import `fun`.eternalblue.event.PlayerEmailLoginEvent
 import `fun`.eternalblue.i18n.Messages
 import `fun`.eternalblue.service.EmailSendResult
 import `fun`.eternalblue.service.VerificationOutcome
@@ -167,6 +169,7 @@ class EmlCommand(
         }
         return when (val result = verificationService.verify(player, inputCode)) {
             is VerificationOutcome.Success -> {
+                plugin.server.pluginManager.callEvent(PlayerEmailBindEvent(player, result.email))
                 player.sendMessage(messages.format("info.email_linked", "email" to result.email))
                 plugin.logger.info("Linked ${player.name} to ${result.email}.")
                 true
@@ -245,6 +248,7 @@ class EmlCommand(
         return when (val result = verificationService.verifyLogin(player, inputCode)) {
             is VerificationOutcome.Success -> {
                 authMeService.forceLogin(player)
+                plugin.server.pluginManager.callEvent(PlayerEmailLoginEvent(player, result.email))
                 player.sendMessage(messages.get("info.login_success"))
                 plugin.logger.info("Login by code succeeded for ${player.name}.")
                 true
