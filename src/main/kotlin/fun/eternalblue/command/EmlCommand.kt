@@ -18,6 +18,7 @@ class EmlCommand(
     private val authMeService: AuthMeService,
     private val verificationService: VerificationService,
     private val messages: Messages,
+    private val requireAuthMe: Boolean,
     private val plugin: JavaPlugin
 ) : CommandExecutor, TabCompleter {
     override fun onCommand(
@@ -56,13 +57,15 @@ class EmlCommand(
                     sender.sendMessage(messages.get("error.no_permission"))
                     return true
                 }
-                if (!authMeService.isReady()) {
-                    sender.sendMessage(messages.get("error.authme_not_ready"))
-                    return true
-                }
-                if (!authMeService.isAuthenticated(sender)) {
-                    sender.sendMessage(messages.get("error.must_login"))
-                    return true
+                if (requireAuthMe) {
+                    if (!authMeService.isReady()) {
+                        sender.sendMessage(messages.get("error.authme_not_ready"))
+                        return true
+                    }
+                    if (!authMeService.isAuthenticated(sender)) {
+                        sender.sendMessage(messages.get("error.must_login"))
+                        return true
+                    }
                 }
                 handleRegister(sender, args)
             }
@@ -71,13 +74,15 @@ class EmlCommand(
                     sender.sendMessage(messages.get("error.no_permission"))
                     return true
                 }
-                if (!authMeService.isReady()) {
-                    sender.sendMessage(messages.get("error.authme_not_ready"))
-                    return true
-                }
-                if (!authMeService.isAuthenticated(sender)) {
-                    sender.sendMessage(messages.get("error.must_login"))
-                    return true
+                if (requireAuthMe) {
+                    if (!authMeService.isReady()) {
+                        sender.sendMessage(messages.get("error.authme_not_ready"))
+                        return true
+                    }
+                    if (!authMeService.isAuthenticated(sender)) {
+                        sender.sendMessage(messages.get("error.must_login"))
+                        return true
+                    }
                 }
                 handleLink(sender, args)
             }
@@ -197,14 +202,15 @@ class EmlCommand(
             player.sendMessage(messages.get("error.no_permission"))
             return true
         }
-        if (!authMeService.isReady()) {
-            player.sendMessage(messages.get("error.authme_not_ready"))
-            return true
-        }
-
-        if (authMeService.isAuthenticated(player)) {
-            player.sendMessage(messages.get("error.already_logged"))
-            return true
+        if (requireAuthMe) {
+            if (!authMeService.isReady()) {
+                player.sendMessage(messages.get("error.authme_not_ready"))
+                return true
+            }
+            if (authMeService.isAuthenticated(player)) {
+                player.sendMessage(messages.get("error.already_logged"))
+                return true
+            }
         }
 
         if (!verificationService.isLinked(player)) {
@@ -247,7 +253,9 @@ class EmlCommand(
         }
         return when (val result = verificationService.verifyLogin(player, inputCode)) {
             is VerificationOutcome.Success -> {
-                authMeService.forceLogin(player)
+                if (requireAuthMe) {
+                    authMeService.forceLogin(player)
+                }
                 plugin.server.pluginManager.callEvent(PlayerEmailLoginEvent(player, result.email))
                 player.sendMessage(messages.get("info.login_success"))
                 plugin.logger.info("Login by code succeeded for ${player.name}.")

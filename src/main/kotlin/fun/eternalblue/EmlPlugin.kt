@@ -16,14 +16,16 @@ class EmlPlugin : JavaPlugin() {
     private lateinit var database: EmlDatabase
     private lateinit var verificationService: VerificationService
     private lateinit var messages: Messages
+    private var requireAuthMe: Boolean = true
     private var cleanupTask: BukkitTask? = null
 
     override fun onEnable() {
         saveDefaultConfig()
         messages = Messages.load(this, config.getString("language"))
+        requireAuthMe = config.getBoolean("authme.require", true)
 
         authMeService = AuthMeService(this)
-        if (!authMeService.initialize()) {
+        if (!authMeService.initialize(requireAuthMe) && requireAuthMe) {
             server.pluginManager.disablePlugin(this)
             return
         }
@@ -44,7 +46,7 @@ class EmlPlugin : JavaPlugin() {
             server.pluginManager.disablePlugin(this)
             return
         }
-        val emlExecutor = EmlCommand(authMeService, verificationService, messages, this)
+        val emlExecutor = EmlCommand(authMeService, verificationService, messages, requireAuthMe, this)
         emlCommand.setExecutor(emlExecutor)
         emlCommand.tabCompleter = emlExecutor
     }
