@@ -1,0 +1,27 @@
+# Language file in plugins/EmailLogin/lang. Options: zh_CN, en_US
+language: "zh_CN"
+
+database:
+  # sqlite or mysql
+  type: "sqlite"
+  sqlite:
+    file: "emaillogin.db"
+  mysql:
+    host: "127.0.0.1"
+    port: 3306
+    database: "emaillogin"
+    username: "root"
+    password: ""
+    useSSL: false
+    serverTimezone: "UTC"
+    # Extra JDBC options, appended to the URL.
+    options: ""
+smtp:
+  host: "smtp.qq.com"
+  port: 465
+  ssl: true
+  username: ""
+  password: ""
+  fromName: "Minecraft Login / Sign-up Verification"
+  subject: "Minecraft verification code"
+  timeoutMs: 10000

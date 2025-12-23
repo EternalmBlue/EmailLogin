@@ -1,0 +1,31 @@
+name: EmailLogin
+main: fun.eternalblue.EmlPlugin
+version: 1.0-SNAPSHOT
+api-version: "1.20"
+depend: [AuthMe]
+commands:
+  eml:
+    description: AuthMe login and email verification.
+    usage: /eml help | /eml reg <email> | /eml link <code> | /eml login [code]
+    aliases: [emaillogin]
+permissions:
+  emaillogin.eml:
+    description: Base permission for /eml
+    default: true
+    children:
+      emaillogin.eml.help: true
+      emaillogin.eml.reg: true
+      emaillogin.eml.link: true
+      emaillogin.eml.login: true
+  emaillogin.eml.help:
+    description: Allow /eml help
+    default: true
+  emaillogin.eml.reg:
+    description: Allow /eml reg
+    default: true
+  emaillogin.eml.link:
+    description: Allow /eml link
+    default: true
+  emaillogin.eml.login:
+    description: Allow /eml login
+    default: true
