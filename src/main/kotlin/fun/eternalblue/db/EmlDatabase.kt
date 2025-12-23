@@ -5,8 +5,7 @@ import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
-import java.util.Locale
-import java.util.UUID
+import java.util.*
 
 class EmlDatabase(private val plugin: JavaPlugin) {
     private val lock = Any()
@@ -50,6 +49,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
                     code = excluded.code,
                     expires_at = excluded.expires_at
             """.trimIndent()
+
             DatabaseType.MYSQL -> """
                 INSERT INTO pending_links (uuid, email, code, expires_at)
                 VALUES (?, ?, ?, ?)
@@ -60,8 +60,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
             """.trimIndent()
         }
 
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.setString(2, email)
@@ -74,15 +73,14 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun getPending(uuid: UUID): PendingLink? {
         val sql = "SELECT email, code, expires_at FROM pending_links WHERE uuid = ?"
-        synchronized(lock) {
-            val conn = requireConnection()
+        return withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.executeQuery().use { rs ->
                     if (!rs.next()) {
-                        return null
+                        return@withConnection null
                     }
-                    return PendingLink(
+                    return@withConnection PendingLink(
                         email = rs.getString("email"),
                         code = rs.getString("code"),
                         expiresAt = rs.getLong("expires_at")
@@ -94,8 +92,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun deletePending(uuid: UUID) {
         val sql = "DELETE FROM pending_links WHERE uuid = ?"
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.executeUpdate()
@@ -105,8 +102,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun deletePendingIfMatch(uuid: UUID, code: String) {
         val sql = "DELETE FROM pending_links WHERE uuid = ? AND code = ?"
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.setString(2, code)
@@ -117,8 +113,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun deleteExpired(now: Long) {
         val sql = "DELETE FROM pending_links WHERE expires_at < ?"
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setLong(1, now)
                 stmt.executeUpdate()
@@ -128,12 +123,11 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun hasPendingCode(code: String): Boolean {
         val sql = "SELECT 1 FROM pending_links WHERE code = ? LIMIT 1"
-        synchronized(lock) {
-            val conn = requireConnection()
+        return withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, code)
                 stmt.executeQuery().use { rs ->
-                    return rs.next()
+                    return@withConnection rs.next()
                 }
             }
         }
@@ -149,6 +143,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
                     email = excluded.email,
                     linked_at = excluded.linked_at
             """.trimIndent()
+
             DatabaseType.MYSQL -> """
                 INSERT INTO linked_accounts (uuid, name, email, linked_at)
                 VALUES (?, ?, ?, ?)
@@ -159,8 +154,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
             """.trimIndent()
         }
 
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.setString(2, name)
@@ -173,12 +167,11 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun isLinked(uuid: UUID): Boolean {
         val sql = "SELECT 1 FROM linked_accounts WHERE uuid = ? LIMIT 1"
-        synchronized(lock) {
-            val conn = requireConnection()
+        return withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.executeQuery().use { rs ->
-                    return rs.next()
+                    return@withConnection rs.next()
                 }
             }
         }
@@ -186,15 +179,14 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     fun getLinkedEmail(uuid: UUID): String? {
         val sql = "SELECT email FROM linked_accounts WHERE uuid = ?"
-        synchronized(lock) {
-            val conn = requireConnection()
+        return withConnection { conn ->
             conn.prepareStatement(sql).use { stmt ->
                 stmt.setString(1, uuid.toString())
                 stmt.executeQuery().use { rs ->
                     if (!rs.next()) {
-                        return null
+                        return@withConnection null
                     }
-                    return rs.getString("email")
+                    return@withConnection rs.getString("email")
                 }
             }
         }
@@ -210,6 +202,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
                     expires_at INTEGER NOT NULL
                 )
             """.trimIndent()
+
             DatabaseType.MYSQL -> """
                 CREATE TABLE IF NOT EXISTS pending_links (
                     uuid VARCHAR(36) PRIMARY KEY,
@@ -229,6 +222,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
                     linked_at INTEGER NOT NULL
                 )
             """.trimIndent()
+
             DatabaseType.MYSQL -> """
                 CREATE TABLE IF NOT EXISTS linked_accounts (
                     uuid VARCHAR(36) PRIMARY KEY,
@@ -239,8 +233,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
             """.trimIndent()
         }
 
-        synchronized(lock) {
-            val conn = requireConnection()
+        withConnection { conn ->
             conn.createStatement().use { stmt ->
                 stmt.execute(pendingSql)
                 stmt.execute(linkedSql)
@@ -302,6 +295,13 @@ class EmlDatabase(private val plugin: JavaPlugin) {
 
     private fun requireConnection(): Connection {
         return connection ?: error("Database not initialized.")
+    }
+
+    private inline fun <T> withConnection(action: (Connection) -> T): T {
+        synchronized(lock) {
+            val conn = requireConnection()
+            return action(conn)
+        }
     }
 }
 

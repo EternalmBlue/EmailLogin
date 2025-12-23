@@ -10,7 +10,7 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitTask
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 class LoginReminderListener(
@@ -43,23 +43,31 @@ class LoginReminderListener(
 
     private fun startReminder(player: Player) {
         cancelReminder(player.uniqueId)
-        if (isLoggedIn(player)) {
+        if (shouldSkipReminder(player)) {
             return
         }
 
         val task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
-            if (!player.isOnline) {
+            if (shouldStopReminder(player)) {
                 cancelReminder(player.uniqueId)
                 return@Runnable
             }
-            if (isLoggedIn(player)) {
-                cancelReminder(player.uniqueId)
-                return@Runnable
-            }
-            player.sendMessage(messages.get("reminder.login"))
+            sendReminder(player)
         }, 0L, intervalTicks)
 
         tasks[player.uniqueId] = task
+    }
+
+    private fun shouldSkipReminder(player: Player): Boolean {
+        return isLoggedIn(player)
+    }
+
+    private fun shouldStopReminder(player: Player): Boolean {
+        return !player.isOnline || isLoggedIn(player)
+    }
+
+    private fun sendReminder(player: Player) {
+        player.sendMessage(messages.get("reminder.login"))
     }
 
     private fun isLoggedIn(player: Player): Boolean {

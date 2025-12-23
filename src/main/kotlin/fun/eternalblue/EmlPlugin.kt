@@ -24,61 +24,18 @@ class EmlPlugin : JavaPlugin() {
 
     override fun onEnable() {
         saveDefaultConfig()
-        messages = Messages.load(this, config.getString("language"))
-        requireAuthMe = config.getBoolean("authme.require", true)
-
-        val authMePlugin = server.pluginManager.getPlugin("AuthMe")
-        val authMeEnabled = authMePlugin != null && authMePlugin.isEnabled
-        authMeService = if (authMeEnabled) {
-            AuthMeApiService()
-        } else {
-            NoopAuthMeService()
-        }
-        if (requireAuthMe) {
-            if (!authMeEnabled) {
-                logger.severe("AuthMe not found or not enabled. Disabling.")
-                server.pluginManager.disablePlugin(this)
-                return
-            }
-            if (!authMeService.isReady()) {
-                logger.severe("AuthMe API is not ready. Disabling.")
-                server.pluginManager.disablePlugin(this)
-                return
-            }
-        } else {
-            if (!authMeEnabled) {
-                logger.warning("AuthMe not found or not enabled. Running without AuthMe integration.")
-            } else if (!authMeService.isReady()) {
-                logger.warning("AuthMe API is not ready. Running without AuthMe integration.")
-            }
-        }
-
-        database = EmlDatabase(this)
-        if (!database.initialize()) {
-            server.pluginManager.disablePlugin(this)
+        loadSettings()
+        if (!initializeAuthMe()) {
             return
         }
-
-        val emailSender = buildEmailSender()
-        verificationService = VerificationService(this, database, emailSender)
-        cleanupTask = verificationService.startCleanupTask()
-
-        val emlCommand = getCommand("eml")
-        if (emlCommand == null) {
-            logger.severe("Command 'eml' is not registered in plugin.yml.")
-            server.pluginManager.disablePlugin(this)
+        if (!initializeDatabase()) {
             return
         }
-        val emlExecutor = EmlCommand(authMeService, verificationService, messages, requireAuthMe, this)
-        emlCommand.setExecutor(emlExecutor)
-        emlCommand.tabCompleter = emlExecutor
-
-        val reminderEnabled = config.getBoolean("loginReminder.enabled", false)
-        val reminderInterval = config.getLong("loginReminder.intervalSeconds", 60L)
-        server.pluginManager.registerEvents(
-            LoginReminderListener(this, authMeService, messages, reminderEnabled, reminderInterval),
-            this
-        )
+        initializeVerificationService()
+        if (!registerCommands()) {
+            return
+        }
+        registerListeners()
     }
 
     override fun onDisable() {
@@ -95,5 +52,86 @@ class EmlPlugin : JavaPlugin() {
             return null
         }
         return SmtpEmailSender(smtpConfig)
+    }
+
+    private fun loadSettings() {
+        messages = Messages.load(this, config.getString("language"))
+        requireAuthMe = config.getBoolean("authme.require", true)
+    }
+
+    private fun initializeAuthMe(): Boolean {
+        val authMeEnabled = isAuthMeEnabled()
+        authMeService = if (authMeEnabled) {
+            AuthMeApiService()
+        } else {
+            NoopAuthMeService()
+        }
+
+        if (requireAuthMe) {
+            if (!authMeEnabled) {
+                logger.severe("AuthMe not found or not enabled. Disabling.")
+                disablePlugin()
+                return false
+            }
+            if (!authMeService.isReady()) {
+                logger.severe("AuthMe API is not ready. Disabling.")
+                disablePlugin()
+                return false
+            }
+            return true
+        }
+
+        if (!authMeEnabled) {
+            logger.warning("AuthMe not found or not enabled. Running without AuthMe integration.")
+        } else if (!authMeService.isReady()) {
+            logger.warning("AuthMe API is not ready. Running without AuthMe integration.")
+        }
+        return true
+    }
+
+    private fun initializeDatabase(): Boolean {
+        database = EmlDatabase(this)
+        if (!database.initialize()) {
+            disablePlugin()
+            return false
+        }
+        return true
+    }
+
+    private fun initializeVerificationService() {
+        val emailSender = buildEmailSender()
+        verificationService = VerificationService(this, database, emailSender)
+        cleanupTask = verificationService.startCleanupTask()
+    }
+
+    private fun registerCommands(): Boolean {
+        val emlCommand = getCommand("eml")
+        if (emlCommand == null) {
+            logger.severe("Command 'eml' is not registered in plugin.yml.")
+            disablePlugin()
+            return false
+        }
+        val emlExecutor = EmlCommand(authMeService, verificationService, messages, requireAuthMe, this)
+        emlCommand.setExecutor(emlExecutor)
+        emlCommand.tabCompleter = emlExecutor
+        return true
+    }
+
+    private fun registerListeners() {
+        val reminderEnabled = config.getBoolean("loginReminder.enabled", false)
+        val reminderInterval = config.getLong("loginReminder.intervalSeconds", 60L)
+        server.pluginManager.registerEvents(
+            LoginReminderListener(this, authMeService, messages, reminderEnabled, reminderInterval),
+            this
+        )
+    }
+
+    private fun isAuthMeEnabled(): Boolean {
+        val authMePlugin = server.pluginManager.getPlugin("AuthMe")
+        return authMePlugin != null && authMePlugin.isEnabled
+    }
+
+    private fun disablePlugin() {
+        server.pluginManager.disablePlugin(this)
     }
 }

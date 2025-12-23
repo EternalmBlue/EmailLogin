@@ -6,8 +6,7 @@ import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitTask
 import java.security.SecureRandom
-import java.util.Locale
-import java.util.UUID
+import java.util.*
 
 class VerificationService(
     private val plugin: JavaPlugin,
@@ -65,16 +64,8 @@ class VerificationService(
     }
 
     private fun sendCode(player: Player, email: String, onComplete: (EmailSendResult) -> Unit) {
-        val code = try {
-            generateUniqueCode()
-        } catch (ex: Exception) {
-            plugin.logger.warning("Failed to generate unique code: ${ex.message}")
-            onComplete(EmailSendResult.Failure)
-            return
-        }
-        val expiresAt = System.currentTimeMillis() + EXPIRY_MS
-        database.upsertPending(player.uniqueId, email, code, expiresAt)
-        scheduleExpiry(player.uniqueId, code)
+        val code = generateCodeSafely(onComplete) ?: return
+        storePending(player.uniqueId, email, code)
 
         if (codeSender == null) {
             database.deletePending(player.uniqueId)
@@ -82,21 +73,7 @@ class VerificationService(
             return
         }
 
-        val seconds = (EXPIRY_MS / 1000L).toInt()
-        plugin.server.scheduler.runTaskAsynchronously(plugin, Runnable {
-            val outcome = try {
-                codeSender.send(email, code, seconds)
-                EmailSendResult.Success(email)
-            } catch (ex: Exception) {
-                database.deletePending(player.uniqueId)
-                plugin.logger.warning("Failed to send email to $email: ${ex.message}")
-                EmailSendResult.Failure
-            }
-
-            plugin.server.scheduler.runTask(plugin, Runnable {
-                onComplete(outcome)
-            })
-        })
+        sendEmailAsync(player.uniqueId, email, code, codeSender, onComplete)
     }
 
     fun startCleanupTask(): BukkitTask {
@@ -114,6 +91,46 @@ class VerificationService(
             Runnable { database.deletePendingIfMatch(uuid, code) },
             EXPIRY_TICKS
         )
+    }
+
+    private fun generateCodeSafely(onComplete: (EmailSendResult) -> Unit): String? {
+        return try {
+            generateUniqueCode()
+        } catch (ex: Exception) {
+            plugin.logger.warning("Failed to generate unique code: ${ex.message}")
+            onComplete(EmailSendResult.Failure)
+            null
+        }
+    }
+
+    private fun storePending(uuid: UUID, email: String, code: String) {
+        val expiresAt = System.currentTimeMillis() + EXPIRY_MS
+        database.upsertPending(uuid, email, code, expiresAt)
+        scheduleExpiry(uuid, code)
+    }
+
+    private fun sendEmailAsync(
+        uuid: UUID,
+        email: String,
+        code: String,
+        sender: CodeSender,
+        onComplete: (EmailSendResult) -> Unit
+    ) {
+        val seconds = (EXPIRY_MS / 1000L).toInt()
+        plugin.server.scheduler.runTaskAsynchronously(plugin, Runnable {
+            val outcome = try {
+                sender.send(email, code, seconds)
+                EmailSendResult.Success(email)
+            } catch (ex: Exception) {
+                database.deletePending(uuid)
+                plugin.logger.warning("Failed to send email to $email: ${ex.message}")
+                EmailSendResult.Failure
+            }
+
+            plugin.server.scheduler.runTask(plugin, Runnable {
+                onComplete(outcome)
+            })
+        })
     }
 
     private fun generateCode(): String {

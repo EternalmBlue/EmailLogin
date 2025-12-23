@@ -1,17 +1,19 @@
 package `fun`.eternalblue.email
 
-import jakarta.mail.Authenticator
-import jakarta.mail.Message
-import jakarta.mail.PasswordAuthentication
-import jakarta.mail.Session
-import jakarta.mail.Transport
+import jakarta.mail.*
 import jakarta.mail.internet.InternetAddress
 import jakarta.mail.internet.MimeMessage
-import java.util.Properties
+import java.util.*
 
 class SmtpEmailSender(private val config: SmtpConfig) : CodeSender {
     override fun send(target: String, code: String, seconds: Int) {
-        val props = Properties().apply {
+        val session = createSession(buildProperties())
+        val message = buildMessage(session, target, code, seconds)
+        Transport.send(message)
+    }
+
+    private fun buildProperties(): Properties {
+        return Properties().apply {
             put("mail.smtp.auth", "true")
             put("mail.smtp.host", config.host)
             put("mail.smtp.port", config.port.toString())
@@ -24,21 +26,23 @@ class SmtpEmailSender(private val config: SmtpConfig) : CodeSender {
                 put("mail.smtp.starttls.enable", "true")
             }
         }
+    }
 
-        val session = Session.getInstance(props, object : Authenticator() {
+    private fun createSession(props: Properties): Session {
+        return Session.getInstance(props, object : Authenticator() {
             override fun getPasswordAuthentication(): PasswordAuthentication {
                 return PasswordAuthentication(config.username, config.password)
             }
         })
+    }
 
-        val message = MimeMessage(session).apply {
+    private fun buildMessage(session: Session, target: String, code: String, seconds: Int): MimeMessage {
+        return MimeMessage(session).apply {
             setFrom(InternetAddress(config.username, config.fromName))
             setRecipients(Message.RecipientType.TO, InternetAddress.parse(target))
             subject = config.subject
             setContent(buildVerifyEmailHtml(code, seconds), "text/html; charset=UTF-8")
         }
-
-        Transport.send(message)
     }
 
     private fun buildVerifyEmailHtml(code: String, seconds: Int): String {
