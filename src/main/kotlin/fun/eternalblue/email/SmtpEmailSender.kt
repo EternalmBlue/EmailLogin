@@ -44,11 +44,11 @@ class SmtpEmailSender(private val config: SmtpConfig) : CodeSender {
     private fun buildVerifyEmailHtml(code: String, seconds: Int): String {
         return """
             <!DOCTYPE html>
-            <html lang="en">
+            <html lang="zh-CN">
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Minecraft verification code</title>
+                <title>Minecraft 验证码</title>
                 <style>
                     body {
                         background-color: #f4f6f8;
@@ -110,27 +110,27 @@ class SmtpEmailSender(private val config: SmtpConfig) : CodeSender {
             <body>
                 <div class="container">
                     <div class="header">
-                        Minecraft Login / Sign-up Verification
+                        Minecraft 登录 / 注册验证
                     </div>
                     <div class="content">
-                        <p>Hello,</p>
-                        <p>You are trying to log in or sign up for your Minecraft account. Your verification code is:</p>
+                        <p>你好，</p>
+                        <p>你正在为 Minecraft 账号进行登录或注册操作，你的验证码如下：</p>
 
                         <div class="code-box">
                             <div class="code">$code</div>
                         </div>
 
                         <p class="tip">
-                            - This code is valid for <b>$seconds seconds</b>.<br>
-                            - Do not share this code with anyone.
+                            - 验证码有效期为 <b>$seconds 秒</b>。<br>
+                            - 请勿将验证码泄露给他人。
                         </p>
 
                         <p class="tip">
-                            If you did not request this, you can safely ignore this email.
+                            如果这不是你的操作，请忽略此邮件。
                         </p>
                     </div>
                     <div class="footer">
-                        This email was sent automatically by the system. Please do not reply directly.
+                        本邮件由系统自动发送，请勿直接回复。
                     </div>
                 </div>
             </body>

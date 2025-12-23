@@ -281,9 +281,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
         }
 
         val useSsl = cfg.getBoolean("database.mysql.useSSL", false)
-        val timezone = cfg.getString("database.mysql.serverTimezone")?.trim().orEmpty()
-        val extraOptions = cfg.getString("database.mysql.options")?.trim().orEmpty()
-        val url = buildMysqlUrl(host, port, database, useSsl, timezone, extraOptions)
+        val url = buildMysqlUrl(host, port, database, useSsl)
         return DriverManager.getConnection(url, username, password)
     }
 
@@ -291,9 +289,7 @@ class EmlDatabase(private val plugin: JavaPlugin) {
         host: String,
         port: Int,
         database: String,
-        useSsl: Boolean,
-        serverTimezone: String,
-        extraOptions: String
+        useSsl: Boolean
     ): String {
         val options = mutableListOf(
             "useSSL=${if (useSsl) "true" else "false"}",
@@ -301,13 +297,6 @@ class EmlDatabase(private val plugin: JavaPlugin) {
             "useUnicode=true",
             "characterEncoding=utf8"
         )
-        if (serverTimezone.isNotBlank()) {
-            options.add("serverTimezone=$serverTimezone")
-        }
-        val cleanedExtra = extraOptions.trim().trimStart('?', '&')
-        if (cleanedExtra.isNotBlank()) {
-            options.add(cleanedExtra)
-        }
         return "jdbc:mysql://$host:$port/$database?${options.joinToString("&")}"
     }
 

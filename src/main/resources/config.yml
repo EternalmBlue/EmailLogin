@@ -23,9 +23,6 @@ database:
     username: "root"
     password: ""
     useSSL: false
-    serverTimezone: "UTC"
-    # Extra JDBC options, appended to the URL.
-    options: ""
 smtp:
   host: "smtp.qq.com"
   port: 465
