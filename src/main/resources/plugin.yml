@@ -1,7 +1,6 @@
 name: EmailLogin
 main: fun.eternalblue.EmlPlugin
-version: 1.0-SNAPSHOT
-api-version: "1.20"
+version: 1.0
 softdepend: [ AuthMe ]
 commands:
   eml:

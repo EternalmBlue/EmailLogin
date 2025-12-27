@@ -11,11 +11,20 @@ import java.util.*
 class VerificationService(
     private val plugin: JavaPlugin,
     private val database: EmlDatabase,
-    private val codeSender: CodeSender?
+    private val codeSender: CodeSender?,
+    expirySeconds: Long
 ) {
     private val random = SecureRandom()
+    private val expirySeconds = expirySeconds.coerceAtLeast(1)
+    private val expiryMs = this.expirySeconds * 1000L
+    private val expiryTicks = this.expirySeconds * 20L
 
     fun register(player: Player, email: String, onComplete: (EmailSendResult) -> Unit) {
+        val pendingSeconds = getActivePendingSeconds(player)
+        if (pendingSeconds != null) {
+            onComplete(EmailSendResult.Pending(pendingSeconds))
+            return
+        }
         sendCode(player, email, onComplete)
     }
 
@@ -41,6 +50,11 @@ class VerificationService(
             onComplete(EmailSendResult.NotLinked)
             return
         }
+        val pendingSeconds = getActivePendingSeconds(player.uniqueId)
+        if (pendingSeconds != null) {
+            onComplete(EmailSendResult.Pending(pendingSeconds))
+            return
+        }
         sendCode(player, email, onComplete)
     }
 
@@ -61,6 +75,14 @@ class VerificationService(
 
     fun isLinked(player: Player): Boolean {
         return database.isLinked(player.uniqueId)
+    }
+
+    fun getActivePendingSeconds(player: Player): Int? {
+        return getActivePendingSeconds(player.uniqueId)
+    }
+
+    fun getExpirySeconds(): Long {
+        return expirySeconds
     }
 
     private fun sendCode(player: Player, email: String, onComplete: (EmailSendResult) -> Unit) {
@@ -89,7 +111,7 @@ class VerificationService(
         plugin.server.scheduler.runTaskLater(
             plugin,
             Runnable { database.deletePendingIfMatch(uuid, code) },
-            EXPIRY_TICKS
+            expiryTicks
         )
     }
 
@@ -104,7 +126,7 @@ class VerificationService(
     }
 
     private fun storePending(uuid: UUID, email: String, code: String) {
-        val expiresAt = System.currentTimeMillis() + EXPIRY_MS
+        val expiresAt = System.currentTimeMillis() + expiryMs
         database.upsertPending(uuid, email, code, expiresAt)
         scheduleExpiry(uuid, code)
     }
@@ -116,7 +138,7 @@ class VerificationService(
         sender: CodeSender,
         onComplete: (EmailSendResult) -> Unit
     ) {
-        val seconds = (EXPIRY_MS / 1000L).toInt()
+        val seconds = expirySeconds.toInt()
         plugin.server.scheduler.runTaskAsynchronously(plugin, Runnable {
             val outcome = try {
                 sender.send(email, code, seconds)
@@ -150,9 +172,17 @@ class VerificationService(
         error("Unable to generate unique verification code.")
     }
 
+    private fun getActivePendingSeconds(uuid: UUID): Int? {
+        val pending = database.getPending(uuid) ?: return null
+        val remainingMs = pending.expiresAt - System.currentTimeMillis()
+        if (remainingMs <= 0L) {
+            database.deletePending(uuid)
+            return null
+        }
+        return ((remainingMs + 999L) / 1000L).toInt()
+    }
+
     companion object {
-        private const val EXPIRY_MS = 3 * 60 * 1000L
-        private const val EXPIRY_TICKS = 3 * 60 * 20L
         private const val CLEANUP_TICKS = 60 * 20L
         private const val MAX_CODE_ATTEMPTS = 20
     }
@@ -167,6 +197,7 @@ sealed class VerificationOutcome {
 
 sealed class EmailSendResult {
     data class Success(val email: String) : EmailSendResult()
+    data class Pending(val remainingSeconds: Int) : EmailSendResult()
     object Failure : EmailSendResult()
     object MissingSender : EmailSendResult()
     object NotLinked : EmailSendResult()

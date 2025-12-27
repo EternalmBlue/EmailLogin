@@ -9,10 +9,11 @@ data class SmtpConfig(
     val password: String,
     val fromName: String,
     val subject: String,
-    val useSsl: Boolean,
-    val timeoutMs: Int
+    val useSsl: Boolean
 ) {
     companion object {
+        private const val SMTP_TIMEOUT_MS = 10000
+
         fun load(plugin: JavaPlugin): SmtpConfig? {
             val cfg = plugin.config
             val envUser = System.getenv("SMTP_USER")?.trim().orEmpty()
@@ -33,7 +34,6 @@ data class SmtpConfig(
                 .ifEmpty { "Minecraft Login / Sign-up Verification" }
             val subject = cfg.getString("smtp.subject")?.trim().orEmpty()
                 .ifEmpty { "Minecraft verification code" }
-            val timeoutMs = cfg.getInt("smtp.timeoutMs", 10000)
 
             return SmtpConfig(
                 host = host,
@@ -42,9 +42,10 @@ data class SmtpConfig(
                 password = password,
                 fromName = fromName,
                 subject = subject,
-                useSsl = useSsl,
-                timeoutMs = timeoutMs
+                useSsl = useSsl
             )
         }
+
+        fun timeoutMs(): Int = SMTP_TIMEOUT_MS
     }
 }

@@ -100,8 +100,18 @@ class EmlPlugin : JavaPlugin() {
 
     private fun initializeVerificationService() {
         val emailSender = buildEmailSender()
-        verificationService = VerificationService(this, database, emailSender)
+        val expirySeconds = loadVerificationExpirySeconds()
+        verificationService = VerificationService(this, database, emailSender, expirySeconds)
         cleanupTask = verificationService.startCleanupTask()
+    }
+
+    private fun loadVerificationExpirySeconds(): Long {
+        val seconds = config.getLong("verification.expirySeconds", 180L)
+        if (seconds <= 0L) {
+            logger.warning("verification.expirySeconds must be positive. Falling back to 180.")
+            return 180L
+        }
+        return seconds
     }
 
     private fun registerCommands(): Boolean {

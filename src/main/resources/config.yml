@@ -1,29 +1,37 @@
-# Language file in plugins/EmailLogin/lang. Options: zh_CN, en_US
+# 语言文件位于 plugins/EmailLogin/lang，可选：zh_CN、en_US
 language: "zh_CN"
 
 authme:
-  # If true, AuthMe must be present and enabled. If false, AuthMe is optional.
+  # true: 必须安装并启用 AuthMe；false: AuthMe 可选
   require: true
 
 loginReminder:
-  # Whether to remind players to use /eml login after joining.
+  # 是否在玩家进服后提醒使用 /eml login
   enabled: true
-  # Interval in seconds between reminder messages.
-  intervalSeconds: true
+  # 提醒间隔（秒）
+  intervalSeconds: 5000
+
+verification:
+  # 验证码有效期（秒）
+  expirySeconds: 180
 
 database:
-  # sqlite or mysql
+  # 数据库类型：sqlite 或 mysql
   type: "sqlite"
   sqlite:
+    # sqlite 文件名（位于插件数据目录）
     file: "emaillogin.db"
   mysql:
+    # MySQL 连接信息
     host: "127.0.0.1"
     port: 3306
     database: "emaillogin"
     username: "root"
     password: ""
+    # 是否启用 SSL
     useSSL: false
 smtp:
+  # SMTP 服务器信息（用户名/密码也可通过环境变量 SMTP_USER/SMTP_PASS 覆盖）
   host: "smtp.qq.com"
   port: 465
   ssl: true
@@ -31,4 +39,3 @@ smtp:
   password: ""
   fromName: "Minecraft Login / Sign-up Verification"
   subject: "Minecraft verification code"
-  timeoutMs: 10000

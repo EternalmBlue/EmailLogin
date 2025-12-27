@@ -242,14 +242,25 @@ class EmlCommand(
     }
 
     private fun sendRegisterVerificationEmail(player: Player, email: String) {
+        val pendingSeconds = verificationService.getActivePendingSeconds(player)
+        if (pendingSeconds != null) {
+            player.sendMessage(messages.format("error.reg_code_pending", "seconds" to pendingSeconds))
+            plugin.logger.info("${player.name} attempted registration email before previous code expired.")
+            return
+        }
         player.sendMessage(messages.get("info.sending_verification"))
         plugin.logger.info("${player.name} requested verification email to $email.")
         verificationService.register(player, email) { result ->
             when (result) {
                 is EmailSendResult.Success -> {
                     player.sendMessage(messages.format("info.verification_sent", "email" to result.email))
-                    player.sendMessage(messages.get("info.reg_link_hint"))
+                    player.sendMessage(messages.format("info.reg_link_hint", "seconds" to verificationService.getExpirySeconds()))
                     plugin.logger.info("Verification email sent to ${player.name} (${result.email}).")
+                }
+
+                is EmailSendResult.Pending -> {
+                    player.sendMessage(messages.format("error.reg_code_pending", "seconds" to result.remainingSeconds))
+                    plugin.logger.info("${player.name} attempted registration email before previous code expired.")
                 }
 
                 EmailSendResult.MissingSender -> {
@@ -271,14 +282,25 @@ class EmlCommand(
     }
 
     private fun sendLoginVerificationEmail(player: Player) {
+        val pendingSeconds = verificationService.getActivePendingSeconds(player)
+        if (pendingSeconds != null) {
+            player.sendMessage(messages.format("error.login_code_pending", "seconds" to pendingSeconds))
+            plugin.logger.info("${player.name} attempted login email before previous code expired.")
+            return
+        }
         player.sendMessage(messages.get("info.sending_login"))
         plugin.logger.info("${player.name} requested a login verification email.")
         verificationService.sendLoginCode(player) { result ->
             when (result) {
                 is EmailSendResult.Success -> {
                     player.sendMessage(messages.format("info.verification_sent", "email" to result.email))
-                    player.sendMessage(messages.get("info.login_link_hint"))
+                    player.sendMessage(messages.format("info.login_link_hint", "seconds" to verificationService.getExpirySeconds()))
                     plugin.logger.info("Login email sent to ${player.name} (${result.email}).")
+                }
+
+                is EmailSendResult.Pending -> {
+                    player.sendMessage(messages.format("error.login_code_pending", "seconds" to result.remainingSeconds))
+                    plugin.logger.info("${player.name} attempted login email before previous code expired.")
                 }
 
                 EmailSendResult.MissingSender -> {

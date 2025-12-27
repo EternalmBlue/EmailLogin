@@ -17,9 +17,10 @@ class SmtpEmailSender(private val config: SmtpConfig) : CodeSender {
             put("mail.smtp.auth", "true")
             put("mail.smtp.host", config.host)
             put("mail.smtp.port", config.port.toString())
-            put("mail.smtp.connectiontimeout", config.timeoutMs.toString())
-            put("mail.smtp.timeout", config.timeoutMs.toString())
-            put("mail.smtp.writetimeout", config.timeoutMs.toString())
+            val timeoutMs = SmtpConfig.timeoutMs()
+            put("mail.smtp.connectiontimeout", timeoutMs.toString())
+            put("mail.smtp.timeout", timeoutMs.toString())
+            put("mail.smtp.writetimeout", timeoutMs.toString())
             if (config.useSsl) {
                 put("mail.smtp.ssl.enable", "true")
             } else {
